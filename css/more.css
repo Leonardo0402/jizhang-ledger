@@ -1,0 +1,59 @@
+/* ============ 我的(More) ============ */
+.more-wrap { display: flex; flex-direction: column; }
+
+/* 概览三栏:320px 不溢出,长金额省略号 + 等宽数字 */
+.more-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.more-stat { min-width: 0; }
+.more-stat-label { font-size: 13px; color: var(--text-2); }
+.more-stat-value {
+  font-size: 20px; font-weight: 700; margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.more-stat-value.expense { color: var(--red); }
+
+/* 菜单列表(原生 App 风格) */
+.more-menu { display: flex; flex-direction: column; }
+.more-menu-item {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 52px; padding: 12px 4px;
+  color: var(--text); border-radius: 10px;
+  -webkit-tap-highlight-color: transparent;
+}
+.more-menu-item + .more-menu-item { border-top: 1px solid var(--border); }
+.more-menu-item:active { background: #f2f4f7; }
+.more-menu-icon {
+  width: 38px; height: 38px; border-radius: 12px; background: #f2f4f7;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 19px; flex-shrink: 0;
+}
+.more-menu-main { flex: 1; min-width: 0; }
+.more-menu-title {
+  display: block; font-size: 15px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.more-menu-sub {
+  display: block; font-size: 12.5px; color: var(--text-3); margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.more-menu-arrow { flex-shrink: 0; color: var(--text-3); font-size: 18px; padding: 0 2px; }
+
+/* 安装到手机 */
+.more-install .more-install-desc { margin: 0 0 10px; color: var(--text-2); font-size: 13.5px; line-height: 1.7; }
+.more-install-ok { color: var(--primary); font-weight: 600; }
+.more-data-note .hint { margin-top: 4px; }
+.more-data-note .link { display: inline-block; margin-top: 6px; }
+
+/* ============ 手机竖屏(<=640px) ============ */
+@media (max-width: 640px) {
+  .more-summary { gap: 10px; }
+  .more-stat-value { font-size: clamp(16px, 4.6vw, 20px); }
+  .more-menu-item { min-height: 52px; gap: 10px; padding: 11px 2px; }
+  .more-menu-icon { width: 34px; height: 34px; font-size: 17px; border-radius: 10px; }
+  .more-menu-title { font-size: 14px; }
+  .more-menu-sub { font-size: 12px; }
+}

@@ -1,0 +1,189 @@
+/* ============ 数据分析视图(仅 an- 前缀类,变量继承 style.css) ============ */
+.an-wrap { min-width: 0; }
+
+.an-kpi { margin-bottom: 14px; }
+
+.an-up { color: var(--red); }
+.an-down { color: var(--green); }
+
+.an-card-note {
+  font-size: 12px; color: var(--text-3); font-weight: 400; margin-left: 8px;
+}
+.an-weekday-note { margin: 8px 0 0; }
+
+.an-empty {
+  padding: 16px 10px; text-align: center; color: var(--text-3); font-size: 13px;
+}
+
+/* 月份切换按钮:保证足够触摸目标;手机端月份条与「本月」按钮保持同一行 */
+.an-wrap .month-nav button { min-height: 36px; min-width: 36px; }
+.an-wrap .filter-bar { flex-wrap: nowrap; }
+.an-wrap .filter-bar .month-nav { flex: 1 1 auto; min-width: 0; }
+.an-wrap .filter-bar .btn-sm { flex: 0 0 auto; padding: 8px 14px; white-space: nowrap; }
+
+/* ---------- 财务洞察 ---------- */
+.an-insights { display: flex; flex-direction: column; gap: 12px; }
+.an-insight { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.an-i-icon {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; font-size: 15px;
+}
+.an-i-main { flex: 1; min-width: 0; }
+.an-i-title { font-weight: 600; font-size: 14px; }
+.an-i-text { font-size: 12.5px; color: var(--text-2); margin-top: 2px; line-height: 1.6; }
+
+.an-insight.tone-good .an-i-icon { background: var(--primary-light); }
+.an-insight.tone-info .an-i-icon { background: #eef4ff; }
+.an-insight.tone-warn .an-i-icon { background: #fef3c7; }
+.an-insight.tone-danger .an-i-icon { background: var(--red-light); }
+
+/* ---------- 分类排行 ---------- */
+.an-rank-list { display: flex; flex-direction: column; }
+.an-rank-row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; min-width: 0; }
+.an-rank-row + .an-rank-row { border-top: 1px solid var(--border); }
+.an-rank-no {
+  width: 20px; flex-shrink: 0; text-align: center; color: var(--text-3);
+  font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.an-rank-icon {
+  width: 32px; height: 32px; border-radius: 50%; background: #f2f4f7;
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.an-rank-main { flex: 1; min-width: 0; }
+.an-rank-name {
+  font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.an-rank-count { font-size: 12px; color: var(--text-3); }
+.an-rank-bar { margin-top: 6px; }
+.an-rank-right { flex-shrink: 0; text-align: right; min-width: 0; }
+.an-rank-amount {
+  font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.an-rank-pct { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.an-tag-new { color: var(--blue); }
+
+/* ---------- 每日支出日历 ---------- */
+.an-cal-head,
+.an-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.an-cal-head { margin-bottom: 6px; }
+.an-cal-head span {
+  text-align: center; font-size: 12px; color: var(--text-3); padding: 4px 0;
+}
+.an-cal-cell {
+  position: relative; min-width: 0; aspect-ratio: 1 / 1; border-radius: 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; font-size: 12px; overflow: hidden;
+}
+.an-cal-day { font-variant-numeric: tabular-nums; line-height: 1.1; }
+.an-cal-amt {
+  font-size: 10.5px; font-variant-numeric: tabular-nums; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.1;
+}
+
+.an-cal-cell.lv0 { background: #f7f8fa; }
+.an-cal-cell.lv1 { background: #e7f7f0; }
+.an-cal-cell.lv2 { background: #bfe8d8; }
+.an-cal-cell.lv3 { background: #7fd4b4; }
+.an-cal-cell.lv4 { background: var(--green); color: #fff; }
+
+.an-cal-cell.is-today { border: 1.5px solid var(--primary); }
+.an-cal-cell.is-future { opacity: 0.45; }
+
+.an-cal-legend {
+  display: flex; align-items: center; gap: 6px; margin-top: 10px;
+  font-size: 12px; color: var(--text-3);
+}
+.an-cal-legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.an-cal-legend .sw.lv1 { background: #e7f7f0; }
+.an-cal-legend .sw.lv2 { background: #bfe8d8; }
+.an-cal-legend .sw.lv3 { background: #7fd4b4; }
+.an-cal-legend .sw.lv4 { background: var(--green); }
+
+/* ---------- 账户支出占比 ---------- */
+.an-acc-list { display: flex; flex-direction: column; gap: 12px; }
+.an-acc-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.an-acc-icon {
+  width: 32px; height: 32px; border-radius: 12px; background: #f2f4f7;
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.an-acc-main { flex: 1; min-width: 0; }
+.an-acc-name {
+  font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.an-acc-bar { margin-top: 6px; }
+.an-acc-right { text-align: right; flex-shrink: 0; min-width: 0; }
+.an-acc-amount {
+  font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.an-acc-pct { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+
+/* ---------- 单笔支出 Top 5 ---------- */
+.an-top-list { display: flex; flex-direction: column; }
+.an-top-row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; min-width: 0; }
+.an-top-row + .an-top-row { border-top: 1px solid var(--border); }
+.an-top-no {
+  width: 20px; flex-shrink: 0; text-align: center; color: var(--text-3);
+  font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.an-top-icon {
+  width: 34px; height: 34px; border-radius: 50%; background: #f2f4f7;
+  display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0;
+}
+.an-top-main { flex: 1; min-width: 0; }
+.an-top-name {
+  font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.an-top-sub {
+  font-size: 12px; color: var(--text-3); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; margin-top: 2px;
+}
+.an-top-date { font-size: 12px; color: var(--text-3); flex-shrink: 0; white-space: nowrap; }
+.an-top-amount {
+  font-weight: 600; color: var(--red); font-variant-numeric: tabular-nums;
+  white-space: nowrap; flex-shrink: 0;
+}
+
+/* ---------- 花呗还款计划 ---------- */
+.an-debt-nums {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px;
+}
+.an-debt-num { min-width: 0; }
+.an-debt-label { font-size: 12px; color: var(--text-2); }
+.an-debt-value {
+  font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.an-debt-bar { margin: 4px 0 10px; }
+.an-debt-info { font-size: 12.5px; color: var(--text-2); line-height: 1.7; }
+.an-debt-bills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.an-debt-chip {
+  border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px;
+  font-size: 12.5px; min-width: 0;
+}
+.an-debt-chip .chip-label { color: var(--text-2); }
+.an-debt-chip .chip-amt {
+  font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.an-debt-chip.settled { opacity: 0.55; }
+
+/* ============ 手机竖屏(<=640px) ============ */
+@media (max-width: 640px) {
+  .an-rank-row, .an-top-row { gap: 8px; }
+  .an-rank-icon, .an-acc-icon { width: 30px; height: 30px; font-size: 15px; }
+  .an-top-icon { width: 32px; height: 32px; font-size: 16px; }
+  .an-cal-cell { border-radius: 6px; }
+  .an-cal-day { font-size: 11px; }
+  .an-cal-amt { font-size: 10px; }
+  .an-debt-nums { gap: 8px; }
+  .an-debt-value { font-size: clamp(15px, 4.4vw, 17px); }
+}
+
+/* ============ 更窄屏(<=380px)微调 ============ */
+@media (max-width: 380px) {
+  .an-cal-head span { font-size: 11px; }
+  .an-cal-cell { gap: 0; }
+  .an-cal-day { font-size: 10.5px; }
+  .an-cal-amt { font-size: 9.5px; max-width: 5ch; }
+  .an-debt-bills { gap: 6px; }
+  .an-debt-chip { padding: 5px 8px; font-size: 12px; }
+}
