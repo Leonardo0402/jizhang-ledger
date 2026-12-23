@@ -8,7 +8,7 @@
  */
 
 // 当前缓存版本号；发版时递增，activate 阶段会清理旧缓存。
-var CACHE = 'jizhang-shell-v1.1.0';
+var CACHE = 'jizhang-shell-v1.2.0';
 
 // 预缓存清单（相对站点根目录）。
 // 并行开发的伙伴文件此刻可能尚缺，单个文件 add 失败不影响 install 完成。
@@ -22,6 +22,7 @@ var PRECACHE_URLS = [
   './js/utils.js',
   './js/store.js',
   './js/analytics.js',
+  './js/llm.js',
   './js/pwa.js',
   './js/ui.js',
   './js/charts.js',

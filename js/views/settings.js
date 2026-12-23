@@ -60,6 +60,48 @@ Views.settings = (function () {
     return html;
   }
 
+  /* AI 分析(可选):API Key 只存本机浏览器,不进 JSON 备份 */
+  function llmHtml() {
+    var L = window.AppLLM;
+    if (!L) return '<p class="hint">AI 模块未加载。</p>';
+    var cfg = L.getConfig();
+    var known = L.PRESETS.some(function (p) { return p.id === cfg.provider; });
+    var opts = L.PRESETS.map(function (p) {
+      return '<option value="' + p.id + '"' + (p.id === cfg.provider ? ' selected' : '') + '>' + U.esc(p.label) + '</option>';
+    }).join('');
+    if (!known) opts = '<option value="' + U.esc(cfg.provider) + '" selected>' + U.esc(cfg.provider) + '</option>' + opts;
+    var status;
+    if (L.isConfigured(cfg)) {
+      status = '已配置:<b>' + U.esc(L.providerLabel(cfg.provider)) + '</b> · ' + U.esc(cfg.model) +
+        ' · Key ' + U.esc(L.maskKey(cfg.apiKey));
+    } else if (cfg.baseUrl || cfg.model) {
+      status = '已保存地址与模型,但还没有 API Key(无法一键解读;仍可复制提示词手动使用)';
+    } else {
+      status = '未配置 API Key(不配置也能在分析页「复制提示词」手动使用)';
+    }
+    var keyPh = cfg.apiKey ? '已保存 ' + L.maskKey(cfg.apiKey) + '(留空表示不修改)' : 'sk-...';
+    return '' +
+      '<div class="llm-status" id="llm-status">' + status + '</div>' +
+      '<div class="llm-form" id="llm-form">' +
+      '  <div class="form-item"><label class="form-label" for="llm-provider">服务商</label>' +
+      '    <select class="select" id="llm-provider">' + opts + '</select></div>' +
+      '  <div class="form-item"><label class="form-label" for="llm-base">API Base URL</label>' +
+      '    <input class="input" id="llm-base" type="url" inputmode="url" autocomplete="off" placeholder="https://api.deepseek.com/v1" value="' + U.esc(cfg.baseUrl) + '"></div>' +
+      '  <div class="form-item"><label class="form-label" for="llm-model">模型</label>' +
+      '    <input class="input" id="llm-model" autocomplete="off" placeholder="deepseek-chat" value="' + U.esc(cfg.model) + '"></div>' +
+      '  <div class="form-item"><label class="form-label" for="llm-key">API Key</label>' +
+      '    <input class="input" id="llm-key" type="password" autocomplete="off" placeholder="' + U.esc(keyPh) + '"></div>' +
+      '  <div class="setting-ops">' +
+      '    <button class="btn btn-primary" id="btn-llm-save">保存</button>' +
+      '    <button class="btn" id="btn-llm-test">测试连接</button>' +
+      '    <button class="btn btn-ghost" id="btn-llm-clear">清除 Key</button>' +
+      '  </div>' +
+      '</div>' +
+      '<p class="hint">只支持 OpenAI 兼容接口(/chat/completions)。API Key 只保存在这台浏览器的 localStorage(独立于账本数据),' +
+      '不会进 JSON 备份、不会上传到本应用;只有你在分析页点「让 AI 解读本月」时,才会把聚合统计(不含流水备注)直接发给你填写的服务商。' +
+      '公用或借用设备请不要保存 Key。</p>';
+  }
+
   function render(el) {
     var root = el;
     var d = S.getAll();
@@ -91,12 +133,16 @@ Views.settings = (function () {
       '    单浏览器存储上限约 5MB(约两万条流水)。</p>' +
       '</div>' +
       '<div class="card">' +
+      '  <div class="card-title">AI 分析(可选,自带 API Key)</div>' +
+      llmHtml() +
+      '</div>' +
+      '<div class="card">' +
       '  <div class="card-title">安装到手机</div>' +
       installHtml() +
       '</div>' +
       '<div class="card">' +
       '  <div class="card-title">关于</div>' +
-      '  <p class="hint">家庭记账本 v1.1 · 纯前端本地应用，手机与电脑都能用，图表由 ECharts 驱动。</p>' +
+      '  <p class="hint">家庭记账本 v1.2 · 纯前端本地应用，手机与电脑都能用，图表由 ECharts 驱动；AI 解读为可选功能，不配置也能正常记账与分析。</p>' +
       '</div>' +
       '</div>';
 
@@ -110,6 +156,80 @@ Views.settings = (function () {
         });
       });
     }
+
+    /* ---- AI 分析(可选):配置只写 localStorage 的 jizhang.llm.v1 ---- */
+    function bindLlmSettings() {
+      var L = window.AppLLM;
+      if (!L) return;
+      var form = root.querySelector('#llm-form');
+      if (!form) return;
+      var sel = form.querySelector('#llm-provider');
+      var baseEl = form.querySelector('#llm-base');
+      var modelEl = form.querySelector('#llm-model');
+      var keyEl = form.querySelector('#llm-key');
+      var testBtn = form.querySelector('#btn-llm-test');
+
+      sel.addEventListener('change', function () {
+        var p = L.findPreset(sel.value);
+        if (!p) return;
+        if (p.baseUrl) baseEl.value = p.baseUrl;
+        if (p.model) modelEl.value = p.model;
+      });
+
+      function draftConfig() {
+        var saved = L.getConfig();
+        return {
+          provider: sel.value,
+          baseUrl: baseEl.value.trim().replace(/\/+$/, ''),
+          model: modelEl.value.trim(),
+          apiKey: keyEl.value.trim() || saved.apiKey
+        };
+      }
+
+      form.querySelector('#btn-llm-save').addEventListener('click', function () {
+        var d = draftConfig();
+        try {
+          var saved = L.saveConfig(d);
+          render(el);
+          if (saved.apiKey) UIx.toast('已保存,可在分析页让 AI 解读本月', 'ok');
+          else UIx.toast('已保存地址与模型,但还没填 API Key', '');
+        } catch (err) {
+          UIx.toast(err.message, 'err');
+        }
+      });
+
+      testBtn.addEventListener('click', function () {
+        var d = draftConfig();
+        if (!L.isValidBaseUrl(d.baseUrl)) { UIx.toast('Base URL 需以 https:// 开头(本机代理可用 http://localhost)', 'err'); return; }
+        if (!d.model) { UIx.toast('请填写模型名称', 'err'); return; }
+        if (!d.apiKey) { UIx.toast('请先填写 API Key', 'err'); return; }
+        var oldText = testBtn.textContent;
+        testBtn.disabled = true;
+        testBtn.textContent = '测试中…';
+        L.testConnection(d).then(function (reply) {
+          UIx.toast('连接成功:' + String(reply).slice(0, 20), 'ok');
+        }, function (err) {
+          UIx.toast('连接失败:' + (err && err.message ? err.message : String(err)), 'err');
+        }).then(function () {
+          testBtn.disabled = false;
+          testBtn.textContent = oldText;
+        });
+      });
+
+      form.querySelector('#btn-llm-clear').addEventListener('click', function () {
+        UIx.confirm({
+          title: '清除 API Key',
+          message: '只删除保存在这台浏览器里的 API Key,保留服务商地址与模型。确定继续吗?',
+          danger: true, okText: '清除 Key',
+          onOk: function () {
+            window.AppLLM.clearKey();
+            render(el);
+            UIx.toast('已清除 API Key', 'ok');
+          }
+        });
+      });
+    }
+    bindLlmSettings();
 
     /* ---- 分类管理(绑定在每次重建的 settings-wrap 上,避免监听器叠加) ---- */
     root.querySelector('.settings-wrap').addEventListener('click', function (e) {

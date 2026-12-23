@@ -8,6 +8,114 @@ Views.analysis = (function () {
 
   var WEEK_LABELS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
   var TONES = ['good', 'info', 'warn', 'danger'];
+  /* AI 解读结果按月份缓存在内存(不落库、不持久化):{ text, error, loading, model } */
+  var llmState = {};
+
+  function llmToast(msg, type) {
+    if (window.UI && window.UI.toast) window.UI.toast(msg, type);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); resolve(); } catch (e) { reject(e); }
+      document.body.removeChild(ta);
+    });
+  }
+
+  /* AI 财务分析卡内容:未配置时主推「复制提示词」(不需要 Key);已配置时可一键请求 */
+  function llmInner() {
+    var L = window.AppLLM;
+    if (!L) return '<div class="an-empty">AI 模块未加载</div>';
+    var cfg = L.getConfig();
+    var configured = L.isConfigured(cfg);
+    var st = llmState[month] || {};
+    var html = '';
+
+    if (!configured) {
+      html += '<p class="llm-tip">还没有配置 AI 服务。<b>不配置也能用</b>:点「复制分析提示词」,粘贴到任意 AI 对话框(豆包、DeepSeek、ChatGPT 等)即可得到本月解读。</p>';
+      html += '<div class="llm-ops">' +
+        '<button type="button" class="btn btn-primary" data-llm="copy">复制分析提示词</button>' +
+        '<a class="btn btn-ghost" href="#/settings">去配置 API Key →</a>' +
+        '</div>';
+      html += '<p class="llm-foot">提示词只含聚合统计(收支、分类合计、预算、花呗计划),不含流水备注和任何密钥。</p>';
+      return html;
+    }
+
+    html += '<div class="llm-status">已配置:<b>' + U.esc(L.providerLabel(cfg.provider)) + '</b> · ' + U.esc(cfg.model) +
+      ' <span class="llm-key">' + U.esc(L.maskKey(cfg.apiKey)) + '</span></div>';
+    html += '<div class="llm-ops">' +
+      '<button type="button" class="btn btn-primary" data-llm="ask"' + (st.loading ? ' disabled' : '') + '>' +
+      (st.loading ? 'AI 正在分析…' : '让 AI 解读本月') + '</button>' +
+      '<button type="button" class="btn btn-ghost" data-llm="copy">复制提示词</button>' +
+      '<a class="btn btn-ghost" href="#/settings">设置</a>' +
+      '</div>';
+
+    if (st.error) {
+      html += '<div class="llm-error" role="alert">' + U.esc(st.error) + '</div>';
+    }
+    if (st.text) {
+      html += '<div class="llm-result">' +
+        '<div class="llm-result-head">AI 解读 · ' + U.esc(U.monthLabelCN(month)) + '</div>' +
+        '<div class="llm-result-body">' + U.esc(st.text) + '</div>' +
+        '</div>' +
+        '<p class="llm-foot">由 ' + U.esc(st.model || cfg.model) + ' 生成,仅供参考;金额与负债请以账本记录为准。</p>';
+    } else if (!st.loading && !st.error) {
+      html += '<p class="llm-foot">点击后会把本月聚合统计直接发送到你在「设置」里填写的服务商;不经过本应用的任何服务器。流水备注不会发送。</p>';
+    }
+    return html;
+  }
+
+  /* 只重绘 AI 卡片并重新绑定,不触发整页重渲染(避免打断图表) */
+  function refreshLlm(el) {
+    var box = el.querySelector('#an-llm');
+    if (!box) return;
+    box.innerHTML = llmInner();
+    bindLlm(el);
+  }
+
+  function bindLlm(el) {
+    var box = el.querySelector('#an-llm');
+    if (!box || !window.AppLLM) return;
+    var copyBtn = box.querySelector('[data-llm="copy"]');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function () {
+        var text = '';
+        try { text = window.AppLLM.buildPromptText(month); } catch (e) { llmToast('生成提示词失败:' + e.message, 'err'); return; }
+        copyText(text).then(function () {
+          llmToast('已复制提示词,粘贴到任意 AI 对话框即可', 'ok');
+        }, function () {
+          llmToast('复制失败,请检查浏览器剪贴板权限', 'err');
+        });
+      });
+    }
+    var askBtn = box.querySelector('[data-llm="ask"]');
+    if (askBtn) {
+      askBtn.addEventListener('click', function () {
+        if (llmState[month] && llmState[month].loading) return;
+        var cfg = window.AppLLM.getConfig();
+        llmState[month] = { loading: true, model: cfg.model };
+        refreshLlm(el);
+        window.AppLLM.analyze(month).then(function (text) {
+          llmState[month] = { text: text, model: cfg.model };
+          refreshLlm(el);
+        }, function (err) {
+          llmState[month] = { error: (err && err.message) ? err.message : String(err), model: cfg.model };
+          refreshLlm(el);
+        });
+      });
+    }
+  }
 
   /* 环比副行:pct 为比率(0~1);riseColor 'red'=支出方向(涨红跌绿),'green'=收入方向(涨绿跌红) */
   function deltaSub(pct, riseColor, noPrev) {
@@ -222,6 +330,11 @@ Views.analysis = (function () {
       '<div class="an-insights">' + insights.map(insightRow).join('') + '</div>' +
       '</div>' +
 
+      '<div class="card" id="an-llm-card">' +
+      '<div class="card-title">AI 财务分析 <span class="an-card-note">可选 · 自带 API Key</span></div>' +
+      '<div id="an-llm">' + llmInner() + '</div>' +
+      '</div>' +
+
       '<div class="card">' +
       '<div class="card-title">近 12 个月收支趋势 <span class="an-card-note">收入 / 支出 / 结余</span></div>' +
       '<div class="chart" id="an-trend-chart"></div>' +
@@ -279,6 +392,7 @@ Views.analysis = (function () {
       window.Charts.analysisTrend(el.querySelector('#an-trend-chart'), trend);
       window.Charts.weekdayBar(el.querySelector('#an-weekday-chart'), weekday);
     }
+    bindLlm(el);
   }
 
   return { render: render };
